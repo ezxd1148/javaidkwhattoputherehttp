@@ -15,10 +15,10 @@ pub fn main(init: std.process.Init) !void {
     allocator = init.gpa;
     io = init.io;
 
-    try printInput("Are you the server or the client?\n");
+    try printInput("Are you the server or the client?\n", .{});
 
-    try printInput("1. Client\n");
-    try printInput("2. Server\n");
+    try printInput("1. Client\n", .{});
+    try printInput("2. Server\n", .{});
 
     const input = try readUserInput();
     defer allocator.free(input);
@@ -26,15 +26,15 @@ pub fn main(init: std.process.Init) !void {
     switch (input[0]) {
         '1' => try userClient(),
         '2' => try userServer(),
-        else => try printInput("Please pick a valid number!"),
+        else => try printInput("Please pick a valid number!", .{}),
     }
 }
 
 pub fn userClient() !void {
     hostName = try std.Uri.parse(host);
-    try printInput("Logged in as Client\n");
+    try printInput("Logged in as Client\n", .{});
 
-    try printInput("Initializing Client...\n");
+    try printInput("Initializing Client...\n", .{});
 
     // initializing client heerer
 
@@ -45,7 +45,7 @@ pub fn userClient() !void {
     defer clientInit.deinit();
 
     while (true) {
-        try printInput("\n> ");
+        try printInput("\n> ", .{});
         const userInput = try readUserInput();
         defer allocator.free(userInput);
         if (std.mem.eql(u8, userInput, "q")) {
@@ -57,9 +57,22 @@ pub fn userClient() !void {
 }
 
 pub fn userServer() !void {
-    try printInput("Logged in as Server");
+    try printInput("Logged in as Server\n", .{});
 
-    try server.saveFile("Hello", io, allocator);
+    const hostname: []const u8 = "0.0.0.0";
+    const port: u16 = 8080;
+
+    const address = try std.Io.net.IpAddress.parse(hostname, port);
+    std.debug.print("{any}\n", .{address});
+
+    var sUser = try address.listen(io, .{});
+    defer sUser.deinit(io);
+    while (true) {
+        const stream = try sUser.accept(io);
+        const t = try std.Thread.spawn(.{ .allocator = allocator }, server.handleConnection, .{ stream, io, allocator });
+
+        t.detach();
+    }
 }
 
 pub fn readUserInput() ![]u8 {
@@ -71,12 +84,18 @@ pub fn readUserInput() ![]u8 {
     return try allocator.dupe(u8, line);
 }
 
-pub fn printInput(input: []const u8) !void {
+pub fn printInput(input: []const u8, args: std.process.Args) !void {
     var buf: [1024]u8 = undefined;
+
+    const n = try args.toSlice(allocator);
+    defer allocator.free(n);
 
     var writer = stdout.writer(io, &buf);
     const out = &writer.interface;
 
-    _ = try out.writeAll(input);
+    for (n) |i| {
+        try out.print(input, .{i});
+    }
+
     try out.flush();
 }

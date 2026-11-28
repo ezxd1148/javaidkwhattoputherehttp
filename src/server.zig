@@ -1,51 +1,60 @@
 const std = @import("std");
 
-pub fn main(init: std.process.Init) !void {
-    const allocator = init.gpa;
-    const io = init.io;
+pub fn handleConnection(stream: std.Io.net.Stream, io: std.Io, allocator: std.mem.Allocator) !void {
+    defer stream.close(io);
 
-    const hostname: []const u8 = "0.0.0.0";
-    const port: u16 = 8080;
-    const readbuf: []u8 = try allocator.alloc(u8, 1024);
-    const writebuf: []u8 = try allocator.alloc(u8, 1024);
-    var body_buf: [1024]u8 = undefined;
-    var msg_buf: [1024]u8 = undefined;
-    defer allocator.free(readbuf);
-    defer allocator.free(writebuf);
+    const read_buf = try allocator.alloc(u8, 1028);
+    const write_buf = try allocator.alloc(u8, 1028);
+    const body_buf = try allocator.alloc(u8, 1028);
+    const msg_buf = try allocator.alloc(u8, 1028);
+    defer allocator.free(read_buf);
+    defer allocator.free(write_buf);
+    defer allocator.free(body_buf);
+    defer allocator.free(msg_buf);
 
-    const address = try std.Io.net.IpAddress.parse(hostname, port);
-    std.debug.print("{any}\n", .{address});
+    var reader = stream.reader(io, read_buf);
+    var writer = stream.writer(io, write_buf);
 
-    var server = try address.listen(io, .{});
-    defer server.deinit(io);
+    var serverInit = std.http.Server.init(&reader.interface, &writer.interface);
 
     while (true) {
-        const stream = try server.accept(io);
-        defer stream.close(io);
+        var request = serverInit.receiveHead() catch |err| switch (err) {
+            error.HttpConnectionClosing => break, //client hung up
+            else => {
+                std.debug.print("{any}\n", .{err});
+                break;
+            },
+        };
 
-        var reader = stream.reader(io, readbuf);
-        var writer = stream.writer(io, writebuf);
-
-        var serverInit = std.http.Server.init(&reader.interface, &writer.interface);
-
-        while (true) {
-            var request = serverInit.receiveHead() catch |err| switch (err) {
-                error.HttpConnectionClosing => break, //client hung up
-                else => {
-                    std.debug.print("{any}\n", .{err});
-                    break;
-                },
-            };
-
-            if (request.head.method == .POST and (std.mem.eql(u8, request.head.target, "/send"))) {
-                const n_reader = request.readerExpectNone(&body_buf);
-                const n = try n_reader.readSliceShort(&msg_buf);
-                std.debug.print("{s}\n", .{msg_buf[0..n]});
-                try saveFile(msg_buf[0..n], io, allocator);
-            }
+        if (request.head.method == .POST and (std.mem.eql(u8, request.head.target, "/send"))) {
+            const n_reader = request.readerExpectNone(body_buf);
+            const n = try n_reader.readSliceShort(msg_buf);
+            std.debug.print("{s}\n", .{msg_buf[0..n]});
+            try saveFile(msg_buf[0..n], io, allocator);
             _ = try request.respond("OK\n", .{ .status = .ok });
         }
+
+        if (request.head.method == .GET and (std.mem.eql(u8, request.head.target, "/messages"))) {
+            const messages = try fetchTexts(io, allocator);
+            try request.respond(messages, .{ .status = .ok });
+        }
     }
+}
+
+pub fn fetchTexts(io: std.Io, allocator: std.mem.Allocator) ![]u8 {
+    const cwd = std.Io.Dir.cwd();
+    const path = try cwd.openDir(io, ".", .{});
+
+    const log_file = try path.openFile(io, "log.txt", .{ .mode = .read_only });
+
+    var read_buf: [1024]u8 = undefined;
+    var buf: [1024]u8 = undefined;
+
+    var reader = log_file.reader(io, &read_buf);
+
+    const n = try reader.interface.readSliceShort(&buf);
+
+    return allocator.dupe(u8, buf[0..n]);
 }
 
 pub fn saveFile(messages: []const u8, io: std.Io, allocator: std.mem.Allocator) !void {
@@ -64,10 +73,8 @@ pub fn saveFile(messages: []const u8, io: std.Io, allocator: std.mem.Allocator) 
     // check if the file is present (log.txt)
     while (iterate.reader.state != .finished and found_file != true) {
         const current_file = try iterate.next(io) orelse continue;
-        std.debug.print("{s}\n", .{current_file.name});
         if (std.mem.eql(u8, current_file.name, "log.txt")) {
             found_file = true;
-            std.debug.print("log.txt present!\n", .{});
         }
     }
 
