@@ -48,7 +48,7 @@ Enter 0.0.0.0, then your desired port. then you are set!
 
 REMEMBER your IP should be reachable to client
 
-[![asciicast](https://asciinema.org/a/abc123.svg)](https://asciinema.org/a/RrRNrxpS3HteemCY)
+[![asciicast](https://asciinema.org/a/RrRNrxpS3HteemCY)]
 
 To start as client, do the same as server except choose client option which is `1`
 
