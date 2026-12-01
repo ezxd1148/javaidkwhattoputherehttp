@@ -4,6 +4,10 @@
 
 This project was supposed to be a basic java things like website. But I decided I want to be different. So I coded a whole CLI messaging app in Zig and wrote everything myself with only std library. This includes the printing, the taking input, client, server and everything. I mostly refer to CS:APP as the architecture reference but if im stuck I admit i use claude to help me understand/debug but THERE ARE NO CLAUDE CODE IN MY CODE everything is written by hand. Meaning its ALL ME.
 
+**IMPORTANT**
+
+Only stable version is the linux one, windows one can be used but only for server, in client side it wont work because of some error.
+
 ## Tech Stack
 
 - Zig
