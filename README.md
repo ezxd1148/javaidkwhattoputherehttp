@@ -49,16 +49,13 @@ Enter 0.0.0.0, then your desired port. then you are set!
 REMEMBER your IP should be reachable to client
 
 [![asciicast](https://asciinema.org/a/1274529.svg)](https://asciinema.org/a/1274529)
+
 To start as client, do the same as server except choose client option which is `1`
 
 Enter Server IP then the port opened there. Then you are set!
 
 put in `q` to quit as client and go through the selection process again.
 If you chose 0 as method you can chat normally, but if you want to see others message you need to choose 1 then type something then `q` to go back to the menu seleciton and choose 0 again to chat(its very bad design i know but that is what i am able to do)
-
-## Demo
-
-workinprogress
 
 ## Usage of AI
 
