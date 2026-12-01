@@ -13,9 +13,47 @@ This project was supposed to be a basic java things like website. But I decided 
 
 Initially, I got bored of python. Then I decided to move to java. Then I also decided Java is boring. Then I was like "damn i should really do something" then that is when the idea of chatting cli app on http protocol goes in my mind. I manage my own memory and thats the fun of it. I ran into so much leaks(thats why i use safeallocator), SO much error that I dont even know exist. In the end I did it finally.
 
+### How it was made (in tech terms)
+
+I wrote 3 different file which is `main.zig`, `client.zig` and `server.zig`. As the name suggests, each of them do different task and `main.zig` as the central file.
+
+`main.zig`:
+
+This is where it all starts, menu selection logic, URI parsing for both client and server.
+
+`client.zig`:
+
+Handles the post and get of endpoints from server.
+
+`server.zig`:
+
+Open up endpoints so that it is reachable from client.
+
 ## Quickstart
 
-workinprogress
+Grab the binary for your OS from [Releases](https://github.com/ezxd1148/javaidkwhattoputherehttp/releases):
+
+| OS | File |
+| ---- | ------ |
+| Windows | `zigchat-windows-x86_64.exe` |
+| Linux | `zigchat-linux-x86_64` |
+| macOS (Apple Silicon) | `zigchat-macos-arm64` |
+| macOS (Intel) | `zigchat-macos-x86_64` |
+
+Linux or macos should run `chmod +x zigchat-*`
+
+To start the server, just run the file and choose server option which is `2`
+
+Enter 0.0.0.0, then your desired port. then you are set!
+
+REMEMBER your IP should be reachable to client
+
+To start as client, do the same as server except choose client option which is `1`
+
+Enter Server IP then the port opened there. Then you are set!
+
+put in `q` to quit as client and go through the selection process again.
+If you chose 0 as method you can chat normally, but if you want to see others message you need to choose 1 then type something then `q` to go back to the menu seleciton and choose 0 again to chat(its very bad design i know but that is what i am able to do)
 
 ## Demo
 
