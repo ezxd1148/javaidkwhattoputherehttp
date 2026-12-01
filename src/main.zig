@@ -5,22 +5,18 @@ const server = @import("server.zig");
 const stdout = std.Io.File.stdout();
 const stdin = std.Io.File.stdin();
 
-var io: std.Io = undefined;
-var allocator: std.mem.Allocator = undefined;
-
 const host: []const u8 = "http://0.0.0.0:8080/send";
-var hostName: std.Uri = undefined;
 
 pub fn main(init: std.process.Init) !void {
-    allocator = init.gpa;
-    io = init.io;
+    const allocator = init.gpa;
+    const io = init.io;
 
-    try printInput("Are you the server or the client?\n", .{});
+    try printInput("Are you the server or the client?\n", .{}, io);
 
-    try printInput("1. Client\n", .{});
-    try printInput("2. Server\n", .{});
+    try printInput("1. Client\n", .{}, io);
+    try printInput("2. Server\n", .{}, io);
 
-    const input = try readUserInput();
+    const input = try readUserInput(allocator, io);
     defer allocator.free(input);
 
     const trimmed_input = std.mem.trim(u8, input, "\t\n\r-");
@@ -30,17 +26,30 @@ pub fn main(init: std.process.Init) !void {
     }
 
     switch (trimmed_input[0]) {
-        '1' => try userClient(),
-        '2' => try userServer(),
-        else => try printInput("Please pick a valid number!", .{}),
+        '1' => try userClient(allocator, io),
+        '2' => {
+            try printInput("Enter HostName (e.g 0.0.0.0): ", .{}, io);
+            const hostname = try readUserInput(allocator, io);
+            defer allocator.free(hostname);
+
+            try printInput("Enter Port (e.g 8080): ", .{}, io);
+            const hostport = try readUserInput(allocator, io);
+            defer allocator.free(hostport);
+
+            const port = try std.fmt.parseInt(u16, hostport, 10);
+
+            try userServer(hostname, port, allocator, io);
+        },
+        else => try printInput("Please pick a valid number!", .{}, io),
     }
 }
 
-pub fn userClient() !void {
-    hostName = try std.Uri.parse(host);
-    try printInput("Logged in as Client\n", .{});
+pub fn userClient(allocator: std.mem.Allocator, io: std.Io) !void {
+    const hostName = try std.Uri.parse(host);
 
-    try printInput("Initializing Client...\n", .{});
+    try printInput("Logged in as Client\n", .{}, io);
+
+    try printInput("Initializing Client...\n", .{}, io);
 
     // initializing client heerer
 
@@ -51,8 +60,8 @@ pub fn userClient() !void {
     defer clientInit.deinit();
 
     while (true) {
-        try printInput("\n> ", .{});
-        const userInput = try readUserInput();
+        try printInput("\n> ", .{}, io);
+        const userInput = try readUserInput(allocator, io);
         defer allocator.free(userInput);
         if (std.mem.eql(u8, userInput, "q")) {
             break;
@@ -62,11 +71,8 @@ pub fn userClient() !void {
     }
 }
 
-pub fn userServer() !void {
-    try printInput("Logged in as Server\n", .{});
-
-    const hostname: []const u8 = "0.0.0.0";
-    const port: u16 = 8080;
+pub fn userServer(hostname: []const u8, port: u16, allocator: std.mem.Allocator, io: std.Io) !void {
+    try printInput("Logged in as Server\n", .{}, io);
 
     const address = try std.Io.net.IpAddress.parse(hostname, port);
     std.debug.print("{any}\n", .{address});
@@ -81,7 +87,7 @@ pub fn userServer() !void {
     }
 }
 
-pub fn readUserInput() ![]u8 {
+pub fn readUserInput(allocator: std.mem.Allocator, io: std.Io) ![]u8 {
     var buf: [1024]u8 = undefined;
 
     var reader = stdin.reader(io, &buf);
@@ -90,7 +96,7 @@ pub fn readUserInput() ![]u8 {
     return try allocator.dupe(u8, line);
 }
 
-pub fn printInput(comptime input: []const u8, args: anytype) !void {
+pub fn printInput(comptime input: []const u8, args: anytype, io: std.Io) !void {
     var buf: [1024]u8 = undefined;
 
     var writer = stdout.writer(io, &buf);
