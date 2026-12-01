@@ -84,18 +84,12 @@ pub fn readUserInput() ![]u8 {
     return try allocator.dupe(u8, line);
 }
 
-pub fn printInput(input: []const u8, args: std.process.Args) !void {
+pub fn printInput(comptime input: []const u8, args: anytype) !void {
     var buf: [1024]u8 = undefined;
-
-    const n = try args.toSlice(allocator);
-    defer allocator.free(n);
 
     var writer = stdout.writer(io, &buf);
     const out = &writer.interface;
 
-    for (n) |i| {
-        try out.print(input, .{i});
-    }
-
+    try out.print(input, args);
     try out.flush();
 }
