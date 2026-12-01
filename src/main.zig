@@ -23,7 +23,13 @@ pub fn main(init: std.process.Init) !void {
     const input = try readUserInput();
     defer allocator.free(input);
 
-    switch (input[0]) {
+    const trimmed_input = std.mem.trim(u8, input, "\t\n\r-");
+
+    if (!(trimmed_input.len > 0)) {
+        return error.InvalidInput;
+    }
+
+    switch (trimmed_input[0]) {
         '1' => try userClient(),
         '2' => try userServer(),
         else => try printInput("Please pick a valid number!", .{}),
