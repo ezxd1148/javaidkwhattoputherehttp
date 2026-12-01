@@ -2,9 +2,6 @@ const std = @import("std");
 const client = @import("client.zig");
 const server = @import("server.zig");
 
-const stdout = std.Io.File.stdout();
-const stdin = std.Io.File.stdin();
-
 pub fn main(init: std.process.Init) !void {
     const allocator = init.gpa;
     const io = init.io;
@@ -130,6 +127,7 @@ pub fn userServer(hostname: []const u8, port: u16, allocator: std.mem.Allocator,
 
 pub fn readUserInput(allocator: std.mem.Allocator, io: std.Io) ![]u8 {
     var buf: [1024]u8 = undefined;
+    const stdin = std.Io.File.stdin();
 
     var reader = stdin.reader(io, &buf);
     const line = try reader.interface.takeDelimiter('\n') orelse return error.EndOfStream;
@@ -139,6 +137,7 @@ pub fn readUserInput(allocator: std.mem.Allocator, io: std.Io) ![]u8 {
 
 pub fn printInput(comptime input: []const u8, args: anytype, io: std.Io) !void {
     var buf: [1024]u8 = undefined;
+    const stdout = std.Io.File.stdout();
 
     var writer = stdout.writer(io, &buf);
     const out = &writer.interface;
