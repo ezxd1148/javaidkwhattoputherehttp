@@ -131,8 +131,9 @@ pub fn readUserInput(allocator: std.mem.Allocator, io: std.Io) ![]u8 {
 
     var reader = stdin.reader(io, &buf);
     const line = try reader.interface.takeDelimiter('\n') orelse return error.EndOfStream;
+    const trimmed_line = std.mem.trim(u8, line, "\r");
 
-    return try allocator.dupe(u8, line);
+    return try allocator.dupe(u8, trimmed_line);
 }
 
 pub fn printInput(comptime input: []const u8, args: anytype, io: std.Io) !void {
