@@ -63,10 +63,21 @@ REMEMBER your IP should be reachable to client
 
 To start as client, do the same as server except choose client option which is `1`
 
-Enter Server IP then the port opened there. Then you are set!
+Enter Server IP, the port opened there, then your name. Then you are set!
 
-put in `q` to quit as client and go through the selection process again.
-If you chose 0 as method you can chat normally, but if you want to see others message you need to choose 1 then type something then `q` to go back to the menu seleciton and choose 0 again to chat(its very bad design i know but that is what i am able to do)
+Type a message and press enter to send it. Messages from everyone show up by themselves (on this branch; on main you have to switch between send and read mode).
+Put in `q` to quit as client and go through the selection process again.
+
+## Building from source (AI_Modified branch)
+
+Needs Zig 0.17.1.
+
+```
+zig build                # binary in zig-out/bin/zigchat
+zig build test           # runs the tests
+```
+
+What the AI changed on this branch and why: [docs/ai-review.md](docs/ai-review.md)
 
 ## Usage of AI
 
