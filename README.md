@@ -2,6 +2,13 @@
 
 ## Overview
 
+> DISCLAIMER FOR REVIEWERS
+> There are 2 branch in this repo, first is main which is all the code that I handcoded and shipped.
+> Second is AI-Modified which as the name speaks for themselves is helped with AI. 
+> I shipped this project with only the main branch. After I shipped, I got curious on how AI will write my project
+> So I made another branch(2/12/2026) for the sole purpose of pleasing my curiousity and learning.
+> Please review only the main branch, as the demo release is also built from the main branch only
+
 This project was supposed to be a basic java things like website. But I decided I want to be different. So I coded a whole CLI messaging app in Zig and wrote everything myself with only std library. This includes the printing, the taking input, client, server and everything. I mostly refer to CS:APP as the architecture reference but if im stuck I admit i use claude to help me understand/debug but THERE ARE NO CLAUDE CODE IN MY CODE everything is written by hand. Meaning its ALL ME.
 
 **IMPORTANT**
