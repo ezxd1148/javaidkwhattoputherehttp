@@ -79,6 +79,8 @@ zig build test           # runs the tests
 
 What the AI changed on this branch and why: [docs/ai-review.md](docs/ai-review.md)
 
+What I did well, what I can do better, and things to keep in mind (main vs AI_Modified): [docs/learning-notes.md](docs/learning-notes.md)
+
 ## Usage of AI
 
 I used Claude to help me debug and understand concept. No any claude coding in any of my code. Also, I mainly refer to CS:APP(Computer Architecture: A Programmer's Perspective) topic 11 on network programming so im learning something. But because the book is focusing on C, I had to search(and ask claude) on how to do it the Zig way.

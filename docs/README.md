@@ -15,3 +15,4 @@ client (poller)    ── GET /messages?since=42 (every 1s) ──►  server �
 - [client.md](client.md)
 - [server.md](server.md)
 - [ai-review.md](ai-review.md): what the AI found and changed on this branch, and why
+- [learning-notes.md](learning-notes.md): main vs AI_Modified, what went well, what to do better, things to keep in mind
