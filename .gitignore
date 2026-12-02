@@ -5,3 +5,9 @@ zig-out/
 /build/
 /build-*/
 /docgen_tmp/
+
+# runtime chat history, created wherever the server runs
+log.txt
+
+# release binaries go on GitHub Releases, not in git
+/dist/
