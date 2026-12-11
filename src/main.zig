@@ -148,10 +148,10 @@ pub fn run_client(terminal: *main_terminal.Terminal, host: []const u8, port: u16
 
         switch (route) {
             .send => {
-                try client.sendMessage(&http_client, uri, user_input, allocator);
+                try client.send_message(&http_client, uri, user_input, allocator);
             },
             .messages => {
-                const response = try client.getMessage(&http_client, uri, allocator);
+                const response = try client.get_message(&http_client, uri, allocator);
                 try terminal.print("{s}\n", .{response});
             },
         }

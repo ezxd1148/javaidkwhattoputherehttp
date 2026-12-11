@@ -1,6 +1,12 @@
 const std = @import("std");
+const builtin = @import("builtin");
 
-pub fn sendMessage(userClient: *std.http.Client, hostName: std.Uri, message: []const u8, allocator: std.mem.Allocator) !void {
+const Error = error{
+    SendFailed,
+    BadStatusNotOK,
+};
+
+pub fn send_message(userClient: *std.http.Client, hostName: std.Uri, message: []const u8, allocator: std.mem.Allocator) !void {
     var request = try userClient.request(.POST, hostName, .{ .keep_alive = false });
     defer request.deinit();
 
@@ -18,10 +24,10 @@ pub fn sendMessage(userClient: *std.http.Client, hostName: std.Uri, message: []c
     const body = response.reader(&transfer_buf);
 
     _ = try body.discardRemaining();
-    if (response.head.status != .ok) return error.SendFailed;
+    if (response.head.status != .ok) return Error.SendFailed;
 }
 
-pub fn getMessage(userClient: *std.http.Client, hostName: std.Uri, allocator: std.mem.Allocator) ![]u8 {
+pub fn get_message(userClient: *std.http.Client, hostName: std.Uri, allocator: std.mem.Allocator) ![]u8 {
     var request = try userClient.request(.GET, hostName, .{ .keep_alive = false });
     defer request.deinit();
 
@@ -30,7 +36,7 @@ pub fn getMessage(userClient: *std.http.Client, hostName: std.Uri, allocator: st
     var redirect_buf: [1024]u8 = undefined;
     var response = try request.receiveHead(&redirect_buf);
 
-    if (response.head.status != .ok) return error.BadStatusNotOK;
+    if (response.head.status != .ok) return Error.BadStatusNotOK;
 
     var transfer_buf: [1024]u8 = undefined;
     const body_reader = response.reader(&transfer_buf);
