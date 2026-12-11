@@ -4,7 +4,7 @@ const builtin = @import("builtin");
 const max_message_bytes: u64 = 64 * 1024;
 const max_log_bytes: u64 = 4 * 1024 * 1024;
 
-var log_mutex: std.Io.Mutex = .{};
+var log_mutex: std.Io.Mutex = .init;
 
 pub fn handleConnection(stream: std.Io.net.Stream, io: std.Io, allocator: std.mem.Allocator) !void {
     defer stream.close(io);
@@ -48,7 +48,7 @@ pub fn handleConnection(stream: std.Io.net.Stream, io: std.Io, allocator: std.me
 
             defer allocator.free(message);
 
-            try append_message(message, io, allocator);
+            try append_message(message, io);
 
             try request.respond("OK\n", .{ .status = .ok });
         } else if (std.mem.eql(u8, target, "/messages")) {
@@ -57,7 +57,7 @@ pub fn handleConnection(stream: std.Io.net.Stream, io: std.Io, allocator: std.me
                 continue;
             }
 
-            const messages = try fetchTexts(io, allocator);
+            const messages = try fetch_messages(io, allocator);
             defer allocator.free(messages);
 
             try request.respond(messages, .{ .status = .ok });
@@ -67,58 +67,35 @@ pub fn handleConnection(stream: std.Io.net.Stream, io: std.Io, allocator: std.me
     }
 }
 
-pub fn fetchTexts(io: std.Io, allocator: std.mem.Allocator) ![]u8 {
-    const cwd = std.Io.Dir.cwd();
-    const path = try cwd.openDir(io, ".", .{});
+pub fn fetch_messages(io: std.Io, allocator: std.mem.Allocator) ![]u8 {
+    try log_mutex.lock(io);
+    defer log_mutex.unlock(io);
 
-    const log_file = try path.openFile(io, "log.txt", .{ .mode = .read_only });
+    const file = std.Io.Dir.cwd().openFile(io, "log.txt", .{ .mode = .read_only }) catch |err| switch (err) {
+        error.FileNotFound => return try allocator.dupe(u8, ""),
+        else => return err,
+    };
+    defer file.close(io);
 
-    var read_buf: [1024]u8 = undefined;
-    var buf: [1024]u8 = undefined;
+    var read_buffer: [4096]u8 = undefined;
+    var reader = file.reader(io, &read_buffer);
 
-    var reader = log_file.reader(io, &read_buf);
-
-    const n = try reader.interface.readSliceShort(&buf);
-
-    return allocator.dupe(u8, buf[0..n]);
+    return reader.interface.allocRemaining(allocator, .limited(max_log_bytes));
 }
 
-pub fn append_message(messages: []const u8, io: std.Io, allocator: std.mem.Allocator) !void {
-    const cwd = std.Io.Dir.cwd();
-    const path = try cwd.openDir(io, ".", .{ .iterate = true });
-    defer path.close(io);
-    //var iterate = std.Io.Dir.Iterator.init(cwd, .reading);
-    var iterate = path.iterate();
+pub fn append_message(message: []const u8, io: std.Io) !void {
+    try log_mutex.lock(io);
+    defer log_mutex.unlock(io);
 
-    var write_buf: [1024]u8 = undefined;
-    //var read_buf: [1024]u8 = undefined;
+    const file = try std.Io.Dir.cwd().createFile(io, "log.txt", .{ .truncate = false });
+    defer file.close(io);
 
-    var found_file: bool = false;
-    var open_file: std.Io.File = undefined;
+    var write_buffer: [4096]u8 = undefined;
+    var writer = file.writer(io, &write_buffer);
 
-    // check if the file is present (log.txt)
-    while (iterate.reader.state != .finished and found_file != true) {
-        const current_file = try iterate.next(io) orelse continue;
-        if (std.mem.eql(u8, current_file.name, "log.txt")) {
-            found_file = true;
-        }
-    }
+    try writer.seekTo(try file.length(io));
 
-    if (found_file == true) {
-        open_file = try std.Io.Dir.openFile(path, io, "log.txt", .{ .mode = .read_write });
-    } else {
-        open_file = try std.Io.Dir.createFile(path, io, "log.txt", .{});
-    }
-
-    var writer = open_file.writer(io, &write_buf);
-    try writer.seekTo(try open_file.length(io)); // move writer cursor to the end length of log.txt
-
-    defer writer.file.close(io);
-    const txt_buf = try allocator.dupe(u8, messages);
-    defer allocator.free(txt_buf);
-
-    const n = try writer.interface.write(txt_buf);
+    try writer.interface.writeAll(message);
     try writer.interface.writeByte('\n');
     try writer.interface.flush();
-    std.debug.print("Message {s} sent, with byte {d}\n", .{ txt_buf, n });
 }
